@@ -515,6 +515,21 @@ async def history_clear_handler(
     return msg
 
 
+@router.post("/history/trim")
+async def history_trim_handler(
+    payload: dict = {}, principal=Security(get_current_principal, scopes=["write:history:edit"])
+):
+    """
+    Trim plan history.
+    """
+    try:
+        msg = await SR.RM.history_trim(**payload)
+    except Exception:
+        process_exception()
+
+    return msg
+
+
 @router.post("/environment/open")
 async def environment_open_handler(
     payload: dict = {}, principal=Security(get_current_principal, scopes=["write:manager:control"])

@@ -1235,6 +1235,37 @@ def test_http_server_plan_history(re_manager, fastapi_server):  # noqa F811
     assert resp3["items"] == []
 
 
+def test_http_server_plan_history_trim(re_manager, fastapi_server):  # noqa F811
+    # Select very short plan
+    plan = {"item": {"name": "count", "args": [["det1", "det2"]], "item_type": "plan"}}
+    request_to_json("post", "/queue/item/add", json=plan)
+    request_to_json("post", "/queue/item/add", json=plan)
+    request_to_json("post", "/queue/item/add", json=plan)
+    request_to_json("post", "/queue/item/add", json=plan)
+
+    request_to_json("post", "/environment/open")
+    assert wait_for_environment_to_be_created(10), "Timeout"
+
+    request_to_json("post", "/queue/start")
+    ttime.sleep(5)
+
+    resp1 = request_to_json("get", "/history/get")
+    assert len(resp1["items"]) == 4
+    assert resp1["items"][0]["name"] == "count"
+
+    resp2 = request_to_json("post", "/history/trim", json={"history_size": 2})
+    assert resp2["success"] is True
+
+    resp3 = request_to_json("get", "/history/get")
+    assert len(resp3["items"]) == 2
+
+    resp4 = request_to_json("post", "/history/trim")
+    assert resp4["success"] is True
+
+    resp5 = request_to_json("get", "/history/get")
+    assert len(resp5["items"]) == 1
+
+
 def test_http_server_manager_kill(re_manager, fastapi_server):  # noqa F811
     request_to_json("post", "/environment/open")
     assert wait_for_environment_to_be_created(10), "Timeout"
